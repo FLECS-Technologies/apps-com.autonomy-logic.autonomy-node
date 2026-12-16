@@ -1,0 +1,79 @@
+services:
+  autonomy-node:
+    image: ghcr.io/autonomy-logic/autonomy-node:0.6.4
+    container_name: autonomy-node
+    restart: unless-stopped
+    ports:
+      - "18080:80"
+      - "18443:443"
+    environment:
+      - WS_PORT=3001
+      - GITEA_URL=http://gitea:3000/api/v1
+      - GITEA_INTERNAL_URL=http://gitea:3000
+      - GITEA_OWNER=autonomy
+      - GITEA_TOKEN_FILE=/gitea-shared/token
+    volumes:
+      - autonomy-data:/data
+      - gitea-shared:/gitea-shared:ro
+      - orchestrator-uploads:/var/orchestrator/uploads
+    depends_on:
+      - gitea
+    networks:
+      - autonomy-internal
+
+  gitea:
+    image: ghcr.io/autonomy-logic/autonomy-gitea:1.25
+    container_name: autonomy-gitea
+    restart: unless-stopped
+    environment:
+      - GITEA__database__DB_TYPE=sqlite3
+      - GITEA__server__ROOT_URL=http://gitea:3000/
+      - GITEA__server__DOMAIN=gitea
+      - GITEA__service__DISABLE_REGISTRATION=true
+      - GITEA__security__INSTALL_LOCK=true
+      - GITEA_ADMIN_USER=autonomy
+      - GITEA_TOKEN_FILE=/gitea-shared/token
+    volumes:
+      - gitea-data:/data
+      - gitea-shared:/gitea-shared
+    networks:
+      - autonomy-internal
+
+  orchestrator-agent:
+    image: ghcr.io/autonomy-logic/orchestrator-agent:1.9.0
+    container_name: orchestrator_agent
+    restart: unless-stopped
+    environment:
+      - ORCHESTRATOR_TRANSPORT=insecure
+      - ORCHESTRATOR_SERVER_HOST=autonomy-node:3001
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - orchestrator-shared:/var/orchestrator
+      - orchestrator-uploads:/var/orchestrator/uploads
+    depends_on:
+      - autonomy-node
+    networks:
+      - autonomy-internal
+
+  netmon:
+    image: ghcr.io/autonomy-logic/autonomy-netmon:1.9.0
+    container_name: autonomy_netmon
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    privileged: true
+    volumes:
+      - orchestrator-shared:/var/orchestrator
+      - /dev:/dev
+      - /run/udev:/run/udev:ro
+
+volumes:
+  autonomy-data:
+  gitea-data:
+  gitea-shared:
+  orchestrator-shared:
+  orchestrator-uploads:
+    name: orchestrator-uploads
+
+networks:
+  autonomy-internal:
