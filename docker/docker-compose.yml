@@ -1,6 +1,6 @@
 services:
   autonomy-node:
-    image: ghcr.io/autonomy-logic/autonomy-node:0.6.4
+    image: ghcr.io/autonomy-logic/autonomy-node:0.7.0
     container_name: autonomy-node
     restart: unless-stopped
     ports:
